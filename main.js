@@ -139,16 +139,38 @@
     }, {passive:true});
   }
 
-  for (const link of all('a[href^="#"]')) {
-    link.addEventListener("click", (event) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      // On a heavy frame, the first scroll event can arrive after the
-      // layout debounce. Also cover resize callbacks queued by this click.
-      navigationUntil = performance.now() + 1200;
-      if (refreshTimer) refreshLayout();
-      showMenu(false);
+  // Leave fragment navigation and scroll restoration native. Mark the entry
+  // we're leaving, so Back can resume the keyboard sequence at its source.
+  const origins = all('a[href^="#"]');
+  document.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.hash !== location.hash) {
+      const origin = event.detail === 0 ? origins.indexOf(link) : -1;
+      if (origin >= 0 || history.state?.returnTo != null) {
+        history.replaceState({...history.state, returnTo:origin}, "");
+      }
+    }
+    navigationUntil = performance.now() + 1200;
+    if (refreshTimer) refreshLayout();
+    showMenu(false);
+  });
+  window.addEventListener("popstate", event => {
+    const link = origins[event.state?.returnTo];
+    if (!link) return;
+    requestAnimationFrame(() => {
+      // A collapsed menu or popover must return focus to its opener.
+      let target = link;
+      if (link.closest("#chapters")) {
+        // The scroll listener can still see the former section this frame.
+        jump.hidden = false;
+        target = jump;
+      } else if (compact.matches && nav.contains(link)) {
+        target = menu;
+      }
+      if (target.getClientRects().length) target.focus({preventScroll:true});
     });
-  }
+  });
 
   // Everything above the scroll layer also works without the animation library.
   const triggers = window.ScrollTrigger;
@@ -167,7 +189,6 @@
   window.addEventListener("scroll", () => {
     if (refreshTimer) refreshLayout();
   }, {passive:true});
-  document.fonts?.ready.then(refreshLayout);
 
   // The index mirrors the actual reading order, including the services.
   const popover = one("#chapters");
@@ -179,7 +200,9 @@
       if (event.target.closest("a")) popover.hidePopover();
     });
     const links = [...popover.querySelectorAll("a")];
+    origins.push(...links.filter(link => !origins.includes(link)));
     const sections = links.map(link => one(link.hash));
+    const contact = one("#contact");
     const ring = one(".reading-progress");
     const label = one(".index-label");
     const root = document.documentElement;
@@ -193,8 +216,9 @@
         goingBack = y < lastY;
         lastY = y;
       }
-      const inUse = popover.matches(":popover-open") || jump.matches(":focus-visible");
-      if (y < innerHeight * .85 && !inUse) {
+      const inUse = popover.matches(":popover-open") || jump === document.activeElement;
+      const hideOnPhone = narrow.matches && (!goingBack || contact.getBoundingClientRect().top <= innerHeight);
+      if (!inUse && (y < innerHeight * .85 || hideOnPhone)) {
         if (!jump.hidden) jump.hidden = true;
         return;
       }
@@ -210,7 +234,7 @@
         activeIndex = current;
       }
       ring.style.strokeDashoffset = 1 - Math.min(1, y / max);
-      if (!inUse) jump.hidden = narrow.matches && !goingBack;
+      if (jump.hidden) jump.hidden = false;
     }
     window.addEventListener("scroll", updateIndex, {passive:true});
     window.addEventListener("resize", updateIndex);
@@ -228,8 +252,6 @@
   }
   motion.addEventListener("change", arrangeFiles);
   window.addEventListener("resize", arrangeFiles);
-  document.fonts?.ready.then(arrangeFiles);
-  arrangeFiles();
 
   // The chosen file and the contact card share a printed index number.
   const tabColours = ["#233d2e", "#a03811", "#673d32"];
@@ -414,11 +436,11 @@
   }
   chooseTopic(track.value);
   track.addEventListener("change", () => chooseTopic(track.value));
-  for (const control of all("[data-enquiry], .file-tabs [data-filter]")) {
+  // Browsing tracks never changes an enquiry or invalidates a prepared draft.
+  for (const control of all("[data-enquiry]")) {
     control.addEventListener("click", event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      // General conversation links and "All tracks" keep the last deliberate choice.
-      chooseTopic(control.dataset.enquiry || control.dataset.filter);
+      chooseTopic(control.dataset.enquiry);
     });
   }
   function compose() {
@@ -462,12 +484,22 @@
   });
   one("#copy-draft").addEventListener("click", () => copyRequest(false));
   one(".brief-guide").hidden = false;
+  arrangeFiles();
   if ("ResizeObserver" in window) {
-    const changes = new ResizeObserver(() => {
+    // ScrollTrigger measures on DOMContentLoaded, load and resize. Avoid a
+    // second full refresh on the observer's initial notification.
+    let lastSize;
+    const changes = new ResizeObserver(([{contentRect:size}]) => {
+      arrangeFiles();
+      if (lastSize && (size.height !== lastSize.height || size.width !== lastSize.width)) refreshLayout();
+      lastSize = size;
+    });
+    changes.observe(document.body);
+  } else {
+    document.fonts?.ready.then(() => {
       arrangeFiles();
       refreshLayout();
     });
-    changes.observe(document.body);
   }
 
   // A priority, a rehearsal and a follow-up share the same engraved lines.
@@ -761,7 +793,7 @@
   if (!gsap) return;
   const responsive = gsap.matchMedia();
   responsive.add("(prefers-reduced-motion: no-preference)", watchFigures);
-  responsive.add("(prefers-reduced-motion: no-preference)", () => {
+  responsive.add("(prefers-reduced-motion: no-preference)", context => {
     if (!location.hash && window.scrollY < 20) {
       const deal = gsap.timeline({defaults:{duration:.72, ease:"power3.out",clearProps:"transform"}});
       deal.from(".portrait", {yPercent:3,rotation:1},0)
@@ -769,20 +801,32 @@
         .from(".hr", {xPercent:-14,yPercent:3,rotation:3},.12);
       // Trace each original print once as the cards settle. Card text and
       // links stay available throughout the entrance.
-      all(".spread svg.motif").forEach((motif, i) => {
+      const motifs = all(".spread svg.motif");
+      const clearLines = () => {
+        for (const motif of motifs) {
+          motif.removeAttribute("stroke-dasharray");
+          for (const line of motif.children) line.removeAttribute("stroke-dashoffset");
+        }
+      };
+      motifs.forEach((motif, i) => {
         const lines = [...motif.children];
-        for (const line of lines) line.setAttribute("pathLength", "1");
+        // Write SVG attributes directly. Resolving a computed CSS value for
+        // each animated stroke forces a new layout between adjacent lines.
+        motif.setAttribute("stroke-dasharray", "1.02 1.04");
+        for (const line of lines) {
+          line.setAttribute("pathLength", "1");
+          line.setAttribute("stroke-dashoffset", "1.04");
+        }
         if (!i) lines.reverse();
-        deal.fromTo(lines, {strokeDasharray:"1.02 1.04", strokeDashoffset:1.04}, {
-          strokeDashoffset:0, duration:i ? .8 : .68, stagger:i ? .012 : .019,
-          ease:"sine.inOut", clearProps:"strokeDasharray,strokeDashoffset"
+        deal.to(lines, {
+          attr:{"stroke-dashoffset":0}, duration:i ? .8 : .68, stagger:i ? .012 : .019,
+          ease:"sine.inOut"
         }, i ? .31 : .15);
       });
+      deal.eventCallback("onComplete", clearLines);
+      context.add(() => clearLines);
     }
     if (!triggers) return;
-    const scrub = (trigger, start = "top 92%", end = "top 54%") =>
-      ({trigger, start, end, scrub:.4, invalidateOnRefresh:true});
-
     // Keep the reading surface still. Only the opening object or heading
     // moves. Complete each entry once, even when crossing it at speed.
     const enter = (trigger, start = "top 93%") => gsap.timeline({
@@ -797,31 +841,69 @@
       .from(".profile-intro .label", {y:12,opacity:.5, duration:.48})
       .from(".standfirst", {...rise}, .06);
     gsap.fromTo(".honour", {rotation:-24}, {
-      rotation:-4, ease:"none", scrollTrigger:scrub(".profile", "top bottom", "top 4%")
+      rotation:-4, ease:"none", scrollTrigger:{
+        trigger:".profile", start:"top bottom", end:"top 4%", scrub:.4, invalidateOnRefresh:true
+      }
     });
 
-    for (const heading of all(".section-bar")) {
-      enter(heading).from(heading.querySelector("h2"), {...rise});
+    // Prepare later entrances one screen ahead. They use the same start
+    // lines and timelines, and never change the space reserved by a chapter.
+    // Direct visits and restored scroll positions get all their triggers now.
+    const later = new Map();
+    function near(selector, setup) {
+      const target = one(selector);
+      if (location.hash || scrollY > 0 || !("IntersectionObserver" in window)) setup();
+      else later.set(target, setup);
     }
-    enter(".chapter-head").from("#learning-title", {...rise});
-    for (const topic of all(".topic")) {
-      enter(topic).from(topic.querySelector("h3"), {...rise});
-    }
-    enter("#process").from(".big-question", {...rise});
-    enter(".process ol").from(".process h3", {...rise});
-    enter(".file-tabs").from(".file-tabs button", {...rise, duration:.36});
-    enter(".letters-top").from(".letters-top > *", {...rise});
-    enter(".contact-body")
-      .from(".contact-intro h2", {...rise})
-      .from(".contact-card", {y:12,opacity:.6,duration:.48}, .06);
+    near("#learning", () => {
+      enter(".chapter-head").from("#learning-title", {...rise});
+      for (const topic of all(".topic")) {
+        enter(topic).from(topic.querySelector("h3"), {...rise});
+      }
+    });
+    near("#approach", () => {
+      enter("#process").from(".big-question", {...rise});
+      enter(".process ol").from(".process h3", {...rise});
+    });
+    near("#tracks", () => {
+      for (const heading of all(".section-bar")) {
+        enter(heading).from(heading.querySelector("h2"), {...rise});
+      }
+      enter(".file-tabs").from(".file-tabs button", {...rise, duration:.36});
+    });
+    near("#endorsements", () => enter(".letters-top").from(".letters-top > *", {...rise}));
+    near("#contact", () => {
+      enter(".contact-body")
+        .from(".contact-intro h2", {...rise})
+        .from(".contact-card", {y:12,opacity:.6,duration:.48}, .06);
+    });
+    if (!later.size) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting || !later.has(target)) continue;
+        observer.unobserve(target);
+        context.add(later.get(target));
+        later.delete(target);
+      }
+    }, {rootMargin:Math.max(800, innerHeight) + "px 0px"});
+    later.forEach((_, target) => observer.observe(target));
+    return () => {
+      observer.disconnect();
+      later.clear();
+    };
+  });
 
+  responsive.add("(min-width:900px) and (prefers-reduced-motion: no-preference)", () => {
+    if (!triggers) return;
     // Let the sheets settle one over another only if the reader can see
     // every line and the enquiry link in the viewport at the same time.
     files.forEach((file,i) => {
       if (i === files.length - 1) return;
       gsap.to(file, {
         scale:() => folder.classList.contains("layered") ? .957 : 1,
-        ease:"none",scrollTrigger:scrub(files[i+1], "top 76%", "top 16%")
+        ease:"none",scrollTrigger:{
+          trigger:files[i+1], start:"top 76%", end:"top 16%", scrub:.4, invalidateOnRefresh:true
+        }
       });
     });
   });
