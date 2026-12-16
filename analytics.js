@@ -2,7 +2,14 @@
 (() => {
   "use strict";
   const origin = "https://anandsarat.com";
-  if (location.origin !== origin || !["/", "/index.html"].includes(location.pathname)) return;
+  const paths = new Map([
+    ["/", "general"], ["/index.html", "general"],
+    ["/business-consulting.html", "consulting"],
+    ["/executive-leadership-training.html", "executive"],
+    ["/hr-services.html", "hr-services"]
+  ]);
+  if (location.origin !== origin || !paths.has(location.pathname)) return;
+  const pathname = location.pathname === "/index.html" ? "/" : location.pathname;
 
   const id = "G-2GWJT8HVRM";
   const key = "anand.analytics.v1";
@@ -57,7 +64,7 @@
     }
     return "";
   }
-  const page = {page_location:origin + "/", page_referrer:referral()};
+  const page = {page_location:origin + pathname, page_referrer:referral()};
   function tag() { window.dataLayer.push(arguments); }
   function send(name, fields = {}) {
     if (enabled) tag("event", name, {send_to:id, ...page, ...fields});
@@ -129,7 +136,7 @@
     }
     const fromNotice = notice.contains(document.activeElement) || (!notice.hidden && !fromDialog);
     sync(answer);
-    if (fromNotice) document.querySelector(".hero-action a").focus({preventScroll:true});
+    if (fromNotice) document.querySelector(".hero-action a, .guide-cover a").focus({preventScroll:true});
     feedback.textContent = enabled ? "Analytics allowed." : "Analytics off.";
   }
 
@@ -165,9 +172,9 @@
     const topic = value => topics.includes(value) ? value : "general";
     const services = new Map([["#consulting", "consulting"], ["#leadership", "executive"], ["#hr-services", "hr-services"]]);
     // Only an explicit enquiry or form choice establishes an area of interest.
-    let area = "general";
+    let area = paths.get(pathname);
     const track = document.querySelector('.brief select[name="track"]');
-    track.addEventListener("change", () => { area = topic(track.value); }, options);
+    track?.addEventListener("change", () => { area = topic(track.value); }, options);
     document.addEventListener("click", event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const item = event.target.closest("a, button, summary");
@@ -180,8 +187,10 @@
       } else if (item.matches('a[href="#contact"]')) {
         if (item.hasAttribute("data-enquiry")) area = topic(item.dataset.enquiry);
         send("enquiry_start", {enquiry_topic:area});
-      } else if (services.has(item.hash)) {
+      } else if (pathname === "/" && services.has(item.hash)) {
         send("service_select", {enquiry_topic:services.get(item.hash)});
+      } else if (item.matches('a') && item.origin === origin && paths.has(item.pathname) && paths.get(item.pathname) !== "general") {
+        send("service_select", {enquiry_topic:paths.get(item.pathname)});
       } else if (item.matches(".file-tabs [data-filter]")) {
         send("track_filter", {enquiry_topic:item.dataset.filter === "all" ? "all" : topic(item.dataset.filter)});
       } else if (item.matches(".print-steps [data-phase]")) {

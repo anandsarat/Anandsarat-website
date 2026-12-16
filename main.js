@@ -141,6 +141,22 @@
 
   // Leave fragment navigation and scroll restoration native. Mark the entry
   // we're leaving, so Back can resume the keyboard sequence at its source.
+  // Returning from a guide can reload the document instead of firing popstate.
+  for (const link of all(".service-page h3 a")) {
+    link.addEventListener("click", event => {
+      if (event.detail || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      history.replaceState({...history.state, guideOrigin:link.parentElement.id}, "");
+    });
+  }
+  window.addEventListener("pageshow", event => {
+    if (!history.state?.guideOrigin) return;
+    const {guideOrigin, ...state} = history.state;
+    history.replaceState(state, "");
+    if (event.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
+      const heading = document.getElementById(guideOrigin);
+      heading?.querySelector("a")?.focus({preventScroll:true});
+    }
+  });
   const origins = all('a[href^="#"]');
   document.addEventListener("click", event => {
     const link = event.target.closest('a[href^="#"]');

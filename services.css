@@ -1,0 +1,61 @@
+/* The service guides share the same paper, type and print artwork as the deck. */
+.guide .reading{max-width:1200px}
+.guide header{background:var(--pine)}
+.guide header nav,.guide-notes nav,.guide .footer-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap
+}
+.guide header nav{padding-block:clamp(12px,1.25vw,22px);gap:8px}
+.guide .brand{gap:.28em}
+.guide .brand img{width:1.5em;height:auto}
+.guide header .text-link{font-size:clamp(.9375rem,1.14vw,1.15rem)}
+.guide .return,.guide-notes a,.guide footer a{
+  text-decoration:underline 1px;text-underline-offset:.21em;overflow-wrap:anywhere
+}
+.guide .return,.guide-notes nav a,.guide footer a{
+  display:inline-flex;align-items:center;min-height:44px;font-weight:500
+}
+.guide .return::before{content:"";width:.45em;height:.45em;border:solid currentColor;border-width:0 0 1.5px 1.5px;transform:rotate(45deg);margin-right:.5em}
+.guide .return,.guide .direct{color:var(--leaf)}
+.guide-cover .reading{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:36px;padding-block:clamp(36px,6vw,104px) clamp(52px,7vw,120px)}
+.guide h1{font-size:clamp(2.85rem,10vw,5.2rem);line-height:.99;letter-spacing:-.048em;color:var(--paper);margin-top:.36em;text-wrap:balance;overflow-wrap:anywhere}
+.guide h1 em{font-weight:410}
+.guide .copy{margin-top:1em;max-width:53ch;font-size:clamp(1.075rem,1.45vw,1.32rem)}
+.question-print{
+  display:grid;grid-template-columns:27% 1fr;align-items:center;gap:8%;padding:7%;border-radius:16px;
+  isolation:isolate;position:relative;background:var(--card-light),var(--paper);color:var(--ink);
+  box-shadow:var(--bevel),var(--lift);transform:rotate(2deg);width:min(98%,27rem);justify-self:center;
+}
+.question-print span{position:absolute;left:8%;top:6%;font:480 1.6rem/1 var(--serif);display:none}
+.question-print img{width:100%;height:auto;border-radius:50%}
+.question-print p{font:460 clamp(1.38rem,5.2vw,2.1rem)/1.04 var(--serif);letter-spacing:-.03em;text-wrap:balance}
+.guide-notes{padding-block:clamp(58px,7vw,116px) clamp(24px,4vw,64px)}
+.guide-notes section{display:grid;gap:16px 8%;padding-block:clamp(36px,4.5vw,80px);border-bottom:1px solid var(--hairline)}
+.guide-notes section:first-child{padding-top:0}
+.guide-notes h2{font-size:clamp(2rem,3.3vw,3.45rem);line-height:1.06;text-wrap:balance}
+.guide-notes p{font-size:clamp(1.0625rem,1.4vw,1.31rem);line-height:1.6;letter-spacing:-.01em;max-width:58ch;text-wrap:pretty}
+.guide-notes p+p{margin-top:.9em}
+.guide-notes a{color:var(--accent)}
+.guide-notes nav{padding-top:clamp(20px,3vw,48px);font-size:clamp(1rem,1.4vw,1.3rem)}
+.guide footer{padding-top:clamp(52px,7vw,108px)}
+.guide footer h2{font-size:clamp(2.45rem,5.4vw,5.3rem);max-width:19ch;line-height:1.03;text-wrap:balance}
+.guide footer #email-anand{margin-top:1.2em;font-size:clamp(1.07rem,1.55vw,1.38rem)}
+.guide .direct{margin-top:.5em;overflow-wrap:anywhere}
+.guide .footer-nav{margin-top:clamp(48px,6vw,100px);padding-right:0;font-size:1rem}
+.guide #analytics-choice{height:auto}
+.guide .cookie-row{position:static;max-width:none;margin-inline:4%;padding:12px 0 16px}
+.guide :is(main,footer)[tabindex]:focus{outline:none}
+@media(min-width:54rem){
+  .guide-cover .reading{grid-template-columns:minmax(0,1fr) 31%;gap:8%}
+  .guide h1{font-size:clamp(4rem,7.2vw,7.2rem)}
+  .question-print{width:92%;padding:16% 8% 11%;grid-template-columns:1fr;gap:0;transform:rotate(6deg);text-align:center;border-radius:22px}
+  .question-print span{display:block}
+  .question-print img{width:75%;margin:0 auto 12%}
+  .question-print p{font-size:clamp(1.8rem,2.7vw,2.8rem)}
+  .guide-notes section{grid-template-columns:38% minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .question-print{animation:settle-print .8s var(--ease) both}
+  @keyframes settle-print{from{translate:0 14px;rotate:-5deg}}
+  .guide a:hover{text-decoration-thickness:2px}
+}
+@media(prefers-reduced-motion:reduce){.guide .text-link::after{transition:none}}
