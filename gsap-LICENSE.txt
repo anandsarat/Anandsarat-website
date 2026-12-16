@@ -1,0 +1,22 @@
+/*!
+ * GSAP 3.15.1
+ * https://gsap.com
+ * 
+ * @license Copyright 2026, GreenSock. All rights reserved.
+ * Subject to the terms at https://gsap.com/standard-license.
+ * @author: Jack Doyle, jack@greensock.com
+ */
+
+Standard 'no charge' license: https://gsap.com/standard-license.
+Source: https://registry.npmjs.org/gsap/-/gsap-3.15.1.tgz (package/dist/gsap.min.js)
+
+/*!
+ * ScrollTrigger 3.15.1
+ * https://gsap.com
+ * 
+ * @license Copyright 2026, GreenSock. All rights reserved.
+ * Subject to the terms at https://gsap.com/standard-license.
+ * @author: Jack Doyle, jack@greensock.com
+ */
+
+Source: https://registry.npmjs.org/gsap/-/gsap-3.15.1.tgz (package/dist/ScrollTrigger.min.js)
