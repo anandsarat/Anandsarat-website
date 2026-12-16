@@ -25,6 +25,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://anandsarat.com/#website","url":"https://anandsarat.com/","name":"Anand Sarat","inLanguage":"en-GB","publisher":{"@id":"https://anandsarat.com/#person"}},{"@type":"ProfilePage","@id":"https://anandsarat.com/#profile","url":"https://anandsarat.com/","name":"Anand Sarat | Business Consulting, Leadership Training & HR Services","description":"Anand Sarat offers business consulting, executive leadership training and HR services. Explore workshops for managers and senior teams or request a 20-minute call.","inLanguage":"en-GB","isPartOf":{"@id":"https://anandsarat.com/#website"},"mainEntity":{"@type":"Person","@id":"https://anandsarat.com/#person","name":"Anand Sarat","url":"https://anandsarat.com/","image":"https://anandsarat.com/anand-sarat.webp","description":"Anand Sarat helps leaders turn a business priority into something their teams can act on.","knowsAbout":["Business consulting","Executive leadership training","Human resources","Industrial relations"]}}]}</script>
   <meta name="description" content="Anand Sarat offers business consulting, executive leadership training and HR services. Explore workshops for managers and senior teams or request a 20-minute call.">
   <meta name="theme-color" content="#0b281d">
+  <meta name="referrer" content="strict-origin">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,6 +34,7 @@
   <script defer src="gsap.min.js"></script>
   <script defer src="ScrollTrigger.min.js"></script>
   <script defer src="main.js"></script>
+  <script defer src="analytics.js"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="symbols">
@@ -238,6 +240,17 @@
         <a class="text-link enquiry" href="#contact">Request a 20-min call <svg class="ne" aria-hidden="true"><use href="#diagonal"/></svg></a>
       </div>
     </section>
+
+    <aside id="analytics-choice" aria-label="Optional analytics" data-nosnippet hidden>
+      <div class="cookie-row">
+        <p>Allow Google Analytics cookies to measure visits and contact clicks?
+          <button type="button" class="privacy-link" aria-haspopup="dialog">Details</button></p>
+        <div class="cookie-actions">
+          <button type="button" data-choice="no">Decline</button>
+          <button type="button" data-choice="yes">Allow</button>
+        </div>
+      </div>
+    </aside>
 
     <noscript>
       <nav class="no-script-nav wrap" aria-label="All sections">
@@ -704,10 +717,26 @@
       </div>
       <div class="footer-nav">
         <a class="brand" href="#top"><svg aria-hidden="true"><use href="#cards"/></svg>Anand Sarat</a>
+        <button type="button" class="privacy-link" aria-haspopup="dialog" hidden>Privacy &amp; cookies</button>
         <a class="text-link" href="#top">Back to the cards <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
     </div>
   </footer>
+
+  <dialog id="privacy" aria-labelledby="privacy-title" data-nosnippet>
+    <button type="button" class="privacy-close" aria-label="Close privacy settings" autofocus>×</button>
+    <h2 id="privacy-title">Privacy &amp; cookies</h2>
+    <p id="cookie-state"></p>
+    <p>With your permission, Google Analytics uses cookies to count visits and measure reading progress, service choices and contact clicks. Google receives a browser identifier, device information and usage data. This site uses no advertising features.</p>
+    <p>Your draft stays on your device. The site sends no form entries, phone numbers or email addresses to Analytics. Your chosen app handles any message or call you make.</p>
+    <p>Your browser remembers your choice for up to 180 days. You can change it here at any time. Declining stops future measurement and clears this site’s Analytics cookies. You can still use the entire site.</p>
+    <p><a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer" target="_blank">How Google uses data (opens in a new tab)</a></p>
+    <div class="cookie-actions">
+      <button type="button" data-choice="no">Decline</button>
+      <button type="button" data-choice="yes">Allow</button>
+    </div>
+  </dialog>
+  <p class="visually-hidden" role="status" id="privacy-feedback"></p>
 
   <button class="page-index" popovertarget="chapters" aria-label="Page index" title="Page index" hidden>
     <span class="index-label" aria-hidden="true"></span>

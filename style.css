@@ -53,6 +53,36 @@ svg{width:1.15em;height:1.15em;flex-shrink:0}
 .skip{position:fixed;top:12px;left:12px;z-index:20;transform:translateY(-160%);background:var(--light);padding:12px 20px}
 .skip:not(:focus-visible){clip-path:inset(50%)}
 .skip:focus-visible{transform:none}
+
+/* Keep optional analytics outside the cards and the enquiry controls. */
+#analytics-choice{background:var(--pine);color:var(--light);position:relative;z-index:5}
+.cookie-row{margin:0 4%;padding:16px 0 20px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;border-top:1px solid var(--whiteLine);font-size:1rem;line-height:1.45}
+.privacy-link,#privacy a{text-decoration:underline;text-underline-offset:.22em}
+.privacy-link{min-height:44px}
+.cookie-row .privacy-link{min-height:26px;padding:0 3px}
+.cookie-actions{display:flex;gap:10px;flex-shrink:0}
+.cookie-actions button{border:1px solid currentColor;border-radius:30px;padding:6px 18px;min-height:44px;font-weight:550;line-height:1.25}
+#analytics-choice :focus-visible{outline-color:var(--focus)}
+#analytics-choice button[data-choice]:hover{background:var(--light);color:var(--ink)}
+#privacy{background:var(--ivory);color:var(--ink);width:min(92%,540px);max-height:88svh;overscroll-behavior:contain;border:0;border-radius:16px;padding:clamp(20px,3vw,36px);font-size:1rem;line-height:1.48}
+#privacy::backdrop{background:rgb(5 25 16 / .7)}
+#privacy h2{font-size:clamp(1.8rem,4vw,2.6rem);padding-right:38px}
+#privacy p{margin:1em 0}
+#privacy .cookie-actions button:hover{color:var(--ivory);background:var(--ink)}
+#privacy .privacy-close{position:absolute;right:10px;top:10px;width:44px;height:44px;font-size:28px}
+#privacy .privacy-close:focus-visible{outline-offset:-3px}
+#cookie-state{font-weight:650}
+@media(min-width:961px) and (min-height:620px){
+  #analytics-choice{height:0}
+  .cookie-row{position:absolute;bottom:clamp(20px,4.25svh,68px);border:0;padding:0;max-width:min(54vw,560px);margin-right:0;font-size:.9375rem;gap:16px}
+  .cookie-row .cookie-actions button{padding-inline:14px}
+}
+@media(max-width:720px){
+  .cookie-row{align-items:start;flex-direction:column}
+  .footer-nav:has(.privacy-link:not([hidden])){flex-wrap:wrap;gap:4px 18px}
+  .footer-nav .privacy-link{order:3;width:100%;text-align:left}
+}
+@media print{#analytics-choice,#privacy,.privacy-link{display:none!important}}
 .wrap{width:92%;max-width:1740px;margin-inline:auto}
 .text-link{display:inline-flex;align-items:center;gap:.25em;position:relative;min-height:44px;font-weight:500;white-space:nowrap;line-height:1.25}
 .text-link::after,.mast nav a::after{content:"";position:absolute;inset:auto 0 calc(50% - .82em);height:1px;background:currentColor;transform-origin:left;transition:transform .4s var(--ease)}
